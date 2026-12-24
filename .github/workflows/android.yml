@@ -1,0 +1,45 @@
+name: APK derle
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    env:
+      ANAHTAR: ${{ secrets.SANTIYE_KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Drive tarafının kurallarını sına
+        run: node --test test/sunucu_test.js
+      - name: Deneme APK'sını derle
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v7
+        with:
+          name: SantiyeTakip-deneme
+          path: app/build/outputs/apk/debug/*.apk
+      # Kendi imza anahtarın gizli değişken olarak eklendiyse asıl sürüm de çıkar.
+      - name: İmzalı APK'yı derle
+        if: env.ANAHTAR != ''
+        env:
+          SANTIYE_KEYSTORE_PASSWORD: ${{ secrets.SANTIYE_KEYSTORE_PASSWORD }}
+          SANTIYE_KEY_ALIAS: ${{ secrets.SANTIYE_KEY_ALIAS }}
+          SANTIYE_KEY_PASSWORD: ${{ secrets.SANTIYE_KEY_PASSWORD }}
+        run: |
+          export SANTIYE_KEYSTORE_PATH="$RUNNER_TEMP/anahtar.jks"
+          trap 'rm -f "$SANTIYE_KEYSTORE_PATH"' EXIT
+          echo "$ANAHTAR" | base64 -d > "$SANTIYE_KEYSTORE_PATH"
+          ./gradlew assembleRelease --stacktrace
+      - uses: actions/upload-artifact@v7
+        if: env.ANAHTAR != ''
+        with:
+          name: SantiyeTakip-imzali
+          path: app/build/outputs/apk/release/*.apk

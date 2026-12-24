@@ -1,0 +1,14 @@
+*.iml
+.gradle
+/local.properties
+/.idea
+.DS_Store
+/build
+/app/build
+/captures
+.externalNativeBuild
+.cxx
+# İmza anahtarı ve şifreleri asla depoya girmesin
+keystore.properties
+*.jks
+*.keystore
